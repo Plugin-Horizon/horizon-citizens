@@ -776,6 +776,10 @@ impl World {
     pub fn npc_of_entity(&self, entity: u32) -> Option<i32> {
         self.by_entity.get(&entity).copied()
     }
+    /// Whether `entity` is an NPC's entity: the only kind `on_click`, `command_perms` and `hit_refused` answer for.
+    pub fn is_npc_entity(&self, entity: u32) -> bool {
+        self.by_entity.contains_key(&entity)
+    }
     pub fn entity_of(&self, npc: i32) -> Option<u32> {
         self.live.get(&npc).and_then(|l| l.entity)
     }
@@ -3584,6 +3588,29 @@ mod tests {
         assert!(w.on_click(10, &p, Hand::Right, Some("minecraft:stick")));
         assert_eq!(w.selected(p.uuid), Some(id));
         assert!(w.take_ops().iter().any(|o| matches!(o, Op::Tell { legacy, .. } if legacy.contains("Guide"))));
+    }
+
+    /// A hit on an entity that is no NPC (what the glue's `attack_entity` now passes by) changes nothing and answers
+    /// as before: no click, no events, no ops, no permissions, no refusal; an NPC's entity is told apart.
+    #[test]
+    fn a_hit_on_a_non_npc_entity_is_ignored() {
+        let mut w = world();
+        let id = spawned(&mut w, "Guide", 10);
+        w.take_ops();
+        w.take_events();
+        let p = player(1.0, 1.0);
+        assert!(w.is_npc_entity(10));
+        for entity in (0..200u32).filter(|&e| e != 10) {
+            assert!(!w.is_npc_entity(entity), "entity {entity}");
+            assert_eq!(w.npc_of_entity(entity), None);
+            assert!(w.command_perms(entity).is_empty());
+            assert!(!w.hit_refused(entity));
+            assert!(!w.on_click(entity, &p, Hand::Left, None), "entity {entity}");
+        }
+        assert!(w.take_events().is_empty());
+        assert!(w.take_ops().is_empty());
+        assert_eq!(w.npc_of_entity(10), Some(id));
+        assert!(w.on_click(10, &p, Hand::Left, None));
     }
 
     #[test]

@@ -311,6 +311,12 @@ fn money_move(host: &dyn ServerHost, uuid: u128, delta: f64) {
     let _ = (uuid, delta);
 }
 
+/// Whether `entity` is the entity of an NPC (`World::on_click` answers false for any other at once). False while no
+/// world is open: there is nothing to click then.
+fn is_npc_entity(entity: u32) -> bool {
+    api::with_world(|w| w.is_npc_entity(entity)).unwrap_or(false)
+}
+
 /// What a command's price is charged against: the experience level, the money and the main inventory (slots 0 to 35).
 fn cost_state(host: &dyn ServerHost, p: PlayerRef, uuid: u128) -> core::world::PlayerCost {
     core::world::PlayerCost {
@@ -1300,6 +1306,12 @@ impl Hooks for Citizens {
         let Ok(entity) = u32::try_from(event.entity) else {
             return Flow::Continue;
         };
+        // A hit on anything that is not an NPC is none of ours: `on_click` answers false for it at once and nothing
+        // below reads the entity, so the attacker's inventory and permissions are not read for it (every bot hit in a
+        // big fight came through here).
+        if !is_npc_entity(entity) {
+            return Flow::Continue;
+        }
         let Some(player) = host.players().acting_player() else {
             return Flow::Continue;
         };
