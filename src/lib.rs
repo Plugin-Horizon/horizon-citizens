@@ -1400,19 +1400,15 @@ impl Hooks for Citizens {
         self.install(&*host);
         let fetched: Vec<core::skin::Fetched> = lock(&self.state).skins_rx.try_iter().collect();
         let works: Vec<core::skin::Done> = lock(&self.state).work_rx.try_iter().collect();
-        let players: Vec<core::look::PlayerView> = host
+        // Every player read once for both lists (they were read twice in a row, with nothing in between).
+        let infos: Vec<PlayerInfo> = host
             .players()
             .server_players()
             .into_iter()
             .filter_map(|p| player_info(&*host, p))
-            .map(|info| info.view)
             .collect();
-        let rotations: Vec<(u128, [f32; 2])> = host
-            .players()
-            .server_players()
-            .into_iter()
-            .filter_map(|p| player_info(&*host, p).map(|i| (i.view.uuid, i.rot)))
-            .collect();
+        let rotations: Vec<(u128, [f32; 2])> = infos.iter().map(|i| (i.view.uuid, i.rot)).collect();
+        let players: Vec<core::look::PlayerView> = infos.into_iter().map(|info| info.view).collect();
         // Where the path-following NPCs stand and whether their paths are finished.
         let followers = api::with_world(|w| w.real_entities()).unwrap_or_default();
         let reports: Vec<(i32, [f64; 3], bool)> = followers
