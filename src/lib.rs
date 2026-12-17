@@ -467,7 +467,7 @@ fn apply_entity_set(host: &mut dyn ServerHost, entity: u32, set: core::entity_se
                 Pose::Emerging => GamePose::Emerging,
                 Pose::Roaring => GamePose::Roaring,
             };
-            let _ = e.set_pose(host, pose);
+            let _ = e.set_mob_pose(host, pose);
         }
         EntitySet::Synched(state, on) => {
             let state = match state {
