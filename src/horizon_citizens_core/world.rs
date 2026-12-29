@@ -942,6 +942,7 @@ impl World {
         live.look = None;
         live.holograms = holograms.iter().map(|(u, _)| *u).collect();
         live.holograms.dedup();
+        self.ops.push(Op::Console(spawn::kill_holograms(&live.dimension, id)));
         for (_, cmd) in holograms {
             self.ops.push(Op::Console(cmd));
         }
@@ -986,6 +987,7 @@ impl World {
             l.holograms = ops.iter().map(|(u, _)| *u).collect();
             l.holograms.dedup();
         }
+        self.ops.push(Op::Console(spawn::kill_holograms(&live.dimension, id)));
         self.ops.extend(ops.into_iter().map(|(_, c)| Op::Console(c)));
     }
 

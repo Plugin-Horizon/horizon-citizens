@@ -337,6 +337,12 @@ pub fn hologram(npc: &NpcData, uuid: u128, dimension: &str, loc: &Location, cfg:
     out
 }
 
+/// Removes every hologram line of NPC `id` by its tags: a saved copy can come back under another
+/// UUID, which a kill by UUID misses, and would stack under the new line.
+pub fn kill_holograms(dimension: &str, id: i32) -> String {
+    in_dim(dimension, &format!("kill @e[type=minecraft:text_display,tag={HOLOGRAM_TAG},tag={TAG}_{id}]"))
+}
+
 /// Removes an entity by UUID without a death (`kill` on a display or marker; NPC entities the
 /// mod knows the id of are removed with `remove_mob` instead).
 pub fn kill(uuid: u128) -> String {
